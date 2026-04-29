@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Circuit">
+<title>Pull-up & Rope Circuit</title>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --muted: #7a7a85;
+    --accent-blue: #4a90d9;
+    --accent-blue-dim: rgba(74,144,217,0.15);
+    --accent-green: #3dba7e;
+    --accent-green-dim: rgba(61,186,126,0.12);
+    --accent-amber: #e8a135;
+    --warm: #f0ede8;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Text', sans-serif; overflow-x: hidden; }
+  body { display: flex; flex-direction: column; min-height: 100vh; min-height: -webkit-fill-available; padding: env(safe-area-inset-top,16px) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0); }
+  .app { flex: 1; display: flex; flex-direction: column; padding: 0 16px 24px; max-width: 480px; margin: 0 auto; width: 100%; }
+  .header { padding: 18px 0 14px; display: flex; align-items: center; justify-content: space-between; }
+  .header-title { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .header-date { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .phase-bar { display: flex; gap: 4px; margin-bottom: 20px; }
+  .phase-seg { height: 3px; border-radius: 2px; flex: 1; background: var(--surface2); transition: background 0.4s; }
+  .phase-seg.done { background: var(--accent-green); }
+  .phase-seg.active { background: var(--accent-blue); }
+  .clock-area { text-align: center; padding: 10px 0 18px; }
+  .phase-pill { display: inline-block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; background: var(--surface2); color: var(--muted); margin-bottom: 10px; border: 0.5px solid var(--border); transition: all 0.3s; font-weight: 500; }
+  .phase-pill.active-phase { background: var(--accent-blue-dim); color: var(--accent-blue); border-color: rgba(74,144,217,0.3); }
+  .clock { font-size: 72px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; color: var(--warm); margin-bottom: 8px; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  .clock.warning { color: var(--accent-amber); }
+  .phase-desc { font-size: 13px; color: var(--muted); min-height: 20px; padding: 0 20px; }
+  .activity-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .activity-card.pu-card { border-left: 2px solid var(--accent-blue); }
+  .activity-card.jr-card { border-left: 2px solid var(--accent-green); }
+  .activity-name { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .activity-hint { font-size: 12px; color: var(--muted); }
+  .rep-row { display: flex; align-items: center; gap: 12px; }
+  .rep-btn { width: 40px; height: 40px; border-radius: 50%; border: 0.5px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.12s, transform 0.1s; -webkit-user-select: none; user-select: none; }
+  .rep-btn:active { background: var(--border2); transform: scale(0.9); }
+  .rep-val { font-size: 22px; font-weight: 500; min-width: 30px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+  .ctrl-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .ctrl-btn { flex: 1; padding: 14px 0; border-radius: var(--radius-sm); border: 0.5px solid var(--border2); background: var(--surface); color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.12s, transform 0.1s; -webkit-user-select: none; user-select: none; }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.start-btn { flex: 2; background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; font-size: 15px; }
+  .ctrl-btn.start-btn:active { background: #3578c0; }
+  .ctrl-btn.log-btn { background: var(--accent-green-dim); color: var(--accent-green); border-color: rgba(61,186,126,0.25); }
+  .ctrl-btn.log-btn:active { background: rgba(61,186,126,0.22); }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; }
+  .stat-label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+  .stat-val { font-size: 24px; font-weight: 400; color: var(--text); font-variant-numeric: tabular-nums; }
+  .log-header { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+  .log-area { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; max-height: 120px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .log-empty { font-size: 12px; color: var(--muted); padding: 4px 0; font-style: italic; }
+  .log-item { font-size: 11px; color: var(--muted); padding: 5px 0; border-bottom: 0.5px solid var(--border); display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+  .log-item:last-child { border-bottom: none; }
+  .log-time { color: var(--accent-blue); flex-shrink: 0; }
+  .log-phase { color: var(--muted); flex-shrink: 0; }
+  .log-data { color: var(--text); text-align: right; }
+  .complete-banner { display: none; background: var(--accent-green-dim); border: 0.5px solid rgba(61,186,126,0.3); border-radius: var(--radius); padding: 14px 16px; text-align: center; margin-bottom: 12px; }
+  .complete-banner.show { display: block; }
+  .complete-banner h2 { font-size: 17px; font-weight: 500; color: var(--accent-green); margin-bottom: 3px; }
+  .complete-banner p { font-size: 13px; color: var(--muted); }
+  .flash { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.85); background: var(--accent-green); color: #fff; font-size: 13px; font-weight: 500; padding: 10px 22px; border-radius: 30px; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; z-index: 999; white-space: nowrap; }
+  .flash.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-title">Pull-up &amp; Rope Circuit</div>
+    <div class="header-date" id="sessionDate"></div>
+  </div>
+  <div class="phase-bar" id="phaseBar"></div>
+  <div class="clock-area">
+    <div class="phase-pill" id="phasePill">Ready</div>
+    <div class="clock" id="clock">20:00</div>
+    <div class="phase-desc" id="phaseDesc">Press start to begin your circuit</div>
+  </div>
+  <div class="complete-banner" id="completeBanner">
+    <h2>Session complete</h2>
+    <p id="completeSummary"></p>
+  </div>
+  <div class="activity-card pu-card">
+    <div>
+      <div class="activity-name">Pull-ups</div>
+      <div class="activity-hint">Stop 1–2 reps before failure</div>
+    </div>
+    <div class="rep-row">
+      <button class="rep-btn" ontouchstart="" onclick="adj('pu',-1)">−</button>
+      <div class="rep-val" id="puVal">0</div>
+      <button class="rep-btn" ontouchstart="" onclick="adj('pu',1)">+</button>
+    </div>
+  </div>
+  <div class="activity-card jr-card">
+    <div>
+      <div class="activity-name">Jump rope</div>
+      <div class="activity-hint">Log sets completed</div>
+    </div>
+    <div class="rep-row">
+      <button class="rep-btn" ontouchstart="" onclick="adj('jr',-1)">−</button>
+      <div class="rep-val" id="jrVal">0</div>
+      <button class="rep-btn" ontouchstart="" onclick="adj('jr',1)">+</button>
+    </div>
+  </div>
+  <div class="ctrl-row">
+    <button class="ctrl-btn start-btn" id="startBtn" ontouchstart="" onclick="toggleTimer()">Start</button>
+    <button class="ctrl-btn log-btn" ontouchstart="" onclick="logSet()">Log set</button>
+    <button class="ctrl-btn" ontouchstart="" onclick="resetAll()">Reset</button>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Pull-ups</div><div class="stat-val" id="statPU">0</div></div>
+    <div class="stat-card"><div class="stat-label">Rope sets</div><div class="stat-val" id="statJR">0</div></div>
+    <div class="stat-card"><div class="stat-label">Sets done</div><div class="stat-val" id="statSets">0</div></div>
+  </div>
+  <div class="log-header">Set log</div>
+  <div class="log-area" id="logArea"><div class="log-empty">Sets will appear here as you log them</div></div>
+</div>
+<div class="flash" id="flash">Set logged</div>
+<script>
+  const TOTAL=20*60;
+  const phases=[
+    {label:'Warm-up',duration:3*60,desc:'Easy rope + dead hang + shoulder prep'},
+    {label:'Block 1',duration:5*60,desc:'Density block — alternate pull-ups & rope'},
+    {label:'Block 2',duration:5*60,desc:'Mid-block — consider one max-effort pull-up set'},
+    {label:'Block 3',duration:5*60,desc:'Final block — sustain quality, finish strong'},
+    {label:'Cool-down',duration:2*60,desc:'Dead hang · chest stretch · calf stretch'},
+  ];
+  let elapsed=0,running=false,interval=null;
+  let puSession=0,jrSession=0,setsLogged=0;
+  let puCurrent=0,jrCurrent=0;
+  let flashTO=null,logEmpty=true;
+  const d=new Date();
+  document.getElementById('sessionDate').textContent=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  function buildBar(){const bar=document.getElementById('phaseBar');bar.innerHTML='';phases.forEach((_,i)=>{const s=document.createElement('div');s.className='phase-seg';s.id='seg'+i;bar.appendChild(s);});}
+  function getPI(sec){let c=0;for(let i=0;i<phases.length;i++){c+=phases[i].duration;if(sec<c)return i;}return phases.length-1;}
+  function fmt(s){const m=Math.floor(s/60),sec=s%60;return m+':'+String(sec).padStart(2,'0');}
+  function render(){
+    const rem=TOTAL-elapsed;
+    const cl=document.getElementById('clock');cl.textContent=fmt(rem);cl.className='clock'+(rem<=60&&running?' warning':'');
+    const pi=getPI(elapsed),ph=phases[pi];
+    const pill=document.getElementById('phasePill');pill.textContent=ph.label;pill.className='phase-pill'+(running?' active-phase':'');
+    document.getElementById('phaseDesc').textContent=ph.desc;
+    for(let i=0;i<phases.length;i++){const s=document.getElementById('seg'+i);if(i<pi)s.className='phase-seg done';else if(i===pi&&running)s.className='phase-seg active';else s.className='phase-seg';}
+    document.getElementById('statPU').textContent=puSession;
+    document.getElementById('statJR').textContent=jrSession;
+    document.getElementById('statSets').textContent=setsLogged;
+  }
+  function tick(){
+    if(elapsed>=TOTAL){clearInterval(interval);running=false;
+      document.getElementById('startBtn').textContent='Done';
+      document.getElementById('phasePill').textContent='Complete';document.getElementById('phasePill').className='phase-pill';
+      document.getElementById('phaseDesc').textContent='Great work today.';
+      document.getElementById('clock').className='clock';
+      document.getElementById('completeBanner').classList.add('show');
+      document.getElementById('completeSummary').textContent=puSession+' pull-up reps · '+jrSession+' rope sets · '+setsLogged+' sets logged';
+      for(let i=0;i<phases.length;i++)document.getElementById('seg'+i).className='phase-seg done';
+      return;}
+    elapsed++;render();
+  }
+  function toggleTimer(){if(elapsed>=TOTAL)return;if(running){clearInterval(interval);running=false;document.getElementById('startBtn').textContent='Resume';}else{running=true;interval=setInterval(tick,1000);document.getElementById('startBtn').textContent='Pause';}}
+  function adj(type,delta){if(type==='pu'){puCurrent=Math.max(0,puCurrent+delta);document.getElementById('puVal').textContent=puCurrent;}else{jrCurrent=Math.max(0,jrCurrent+delta);document.getElementById('jrVal').textContent=jrCurrent;}}
+  function showFlash(msg){const el=document.getElementById('flash');el.textContent=msg;el.classList.add('show');clearTimeout(flashTO);flashTO=setTimeout(()=>el.classList.remove('show'),1200);}
+  function logSet(){if(puCurrent===0&&jrCurrent===0)return;setsLogged++;puSession+=puCurrent;jrSession+=jrCurrent;
+    const ph=phases[getPI(elapsed)].label,ts=fmt(TOTAL-elapsed);
+    const log=document.getElementById('logArea');if(logEmpty){log.innerHTML='';logEmpty=false;}
+    const parts=[];if(puCurrent>0)parts.push(puCurrent+' pull-ups');if(jrCurrent>0)parts.push(jrCurrent+' rope');
+    const item=document.createElement('div');item.className='log-item';
+    item.innerHTML='<span class="log-time">'+ts+'</span><span class="log-phase">'+ph+'</span><span class="log-data">'+parts.join(' · ')+'</span>';
+    log.appendChild(item);log.scrollTop=log.scrollHeight;
+    puCurrent=0;jrCurrent=0;document.getElementById('puVal').textContent='0';document.getElementById('jrVal').textContent='0';
+    showFlash('Set logged');render();}
+  function resetAll(){clearInterval(interval);running=false;elapsed=0;puSession=0;jrSession=0;setsLogged=0;puCurrent=0;jrCurrent=0;logEmpty=true;
+    document.getElementById('puVal').textContent='0';document.getElementById('jrVal').textContent='0';
+    document.getElementById('startBtn').textContent='Start';document.getElementById('completeBanner').classList.remove('show');
+    document.getElementById('logArea').innerHTML='<div class="log-empty">Sets will appear here as you log them</div>';
+    document.getElementById('phasePill').className='phase-pill';document.getElementById('phasePill').textContent='Ready';
+    document.getElementById('phaseDesc').textContent='Press start to begin your circuit';
+    for(let i=0;i<phases.length;i++)document.getElementById('seg'+i).className='phase-seg';render();}
+  buildBar();render();
+</script>
+</body>
+</html>
