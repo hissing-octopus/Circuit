@@ -73,7 +73,10 @@
   .complete-banner { display: none; background: var(--accent-green-dim); border: 0.5px solid rgba(61,186,126,0.3); border-radius: var(--radius); padding: 14px 16px; text-align: center; margin-bottom: 12px; }
   .complete-banner.show { display: block; }
   .complete-banner h2 { font-size: 17px; font-weight: 500; color: var(--accent-green); margin-bottom: 3px; }
-  .complete-banner p { font-size: 13px; color: var(--muted); }
+  .complete-banner p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .copy-btn { display: inline-block; padding: 9px 20px; background: var(--accent-green); color: #fff; border: none; border-radius: 30px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s, transform 0.1s; -webkit-user-select: none; user-select: none; }
+  .copy-btn:active { background: #2ea066; transform: scale(0.96); }
+  .copy-btn.copied { background: var(--muted); }
   .flash { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.85); background: var(--accent-green); color: #fff; font-size: 13px; font-weight: 500; padding: 10px 22px; border-radius: 30px; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; z-index: 999; white-space: nowrap; }
   .flash.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
   ::-webkit-scrollbar { width: 3px; }
@@ -96,6 +99,7 @@
   <div class="complete-banner" id="completeBanner">
     <h2>Session complete</h2>
     <p id="completeSummary"></p>
+    <button class="copy-btn" id="copyBtn" ontouchstart="" onclick="copySummary()">Copy summary</button>
   </div>
   <div class="activity-card pu-card">
     <div>
@@ -132,7 +136,7 @@
   <div class="log-header">Set log</div>
   <div class="log-area" id="logArea"><div class="log-empty">Sets will appear here as you log them</div></div>
 </div>
-<div class="flash" id="flash">Set logged</div>
+<div class="flash" id="flash">Copied!</div>
 <script>
   const TOTAL=20*60;
   const phases=[
@@ -146,8 +150,12 @@
   let puSession=0,jrSession=0,setsLogged=0;
   let puCurrent=0,jrCurrent=0;
   let flashTO=null,logEmpty=true;
+  let summaryText='';
+
   const d=new Date();
+  const dateStr=d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   document.getElementById('sessionDate').textContent=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+
   function buildBar(){const bar=document.getElementById('phaseBar');bar.innerHTML='';phases.forEach((_,i)=>{const s=document.createElement('div');s.className='phase-seg';s.id='seg'+i;bar.appendChild(s);});}
   function getPI(sec){let c=0;for(let i=0;i<phases.length;i++){c+=phases[i].duration;if(sec<c)return i;}return phases.length-1;}
   function fmt(s){const m=Math.floor(s/60),sec=s%60;return m+':'+String(sec).padStart(2,'0');}
@@ -163,20 +171,23 @@
     document.getElementById('statSets').textContent=setsLogged;
   }
   function tick(){
-    if(elapsed>=TOTAL){clearInterval(interval);running=false;
+    if(elapsed>=TOTAL){
+      clearInterval(interval);running=false;
       document.getElementById('startBtn').textContent='Done';
       document.getElementById('phasePill').textContent='Complete';document.getElementById('phasePill').className='phase-pill';
       document.getElementById('phaseDesc').textContent='Great work today.';
       document.getElementById('clock').className='clock';
+      summaryText=dateStr+' · Pull-ups: '+puSession+' · Rope sets: '+jrSession+' · Sets logged: '+setsLogged;
+      document.getElementById('completeSummary').textContent=summaryText;
       document.getElementById('completeBanner').classList.add('show');
-      document.getElementById('completeSummary').textContent=puSession+' pull-up reps · '+jrSession+' rope sets · '+setsLogged+' sets logged';
       for(let i=0;i<phases.length;i++)document.getElementById('seg'+i).className='phase-seg done';
-      return;}
+      return;
+    }
     elapsed++;render();
   }
   function toggleTimer(){if(elapsed>=TOTAL)return;if(running){clearInterval(interval);running=false;document.getElementById('startBtn').textContent='Resume';}else{running=true;interval=setInterval(tick,1000);document.getElementById('startBtn').textContent='Pause';}}
   function adj(type,delta){if(type==='pu'){puCurrent=Math.max(0,puCurrent+delta);document.getElementById('puVal').textContent=puCurrent;}else{jrCurrent=Math.max(0,jrCurrent+delta);document.getElementById('jrVal').textContent=jrCurrent;}}
-  function showFlash(msg){const el=document.getElementById('flash');el.textContent=msg;el.classList.add('show');clearTimeout(flashTO);flashTO=setTimeout(()=>el.classList.remove('show'),1200);}
+  function showFlash(msg){const el=document.getElementById('flash');el.textContent=msg;el.classList.add('show');clearTimeout(flashTO);flashTO=setTimeout(()=>el.classList.remove('show'),1400);}
   function logSet(){if(puCurrent===0&&jrCurrent===0)return;setsLogged++;puSession+=puCurrent;jrSession+=jrCurrent;
     const ph=phases[getPI(elapsed)].label,ts=fmt(TOTAL-elapsed);
     const log=document.getElementById('logArea');if(logEmpty){log.innerHTML='';logEmpty=false;}
@@ -185,8 +196,26 @@
     item.innerHTML='<span class="log-time">'+ts+'</span><span class="log-phase">'+ph+'</span><span class="log-data">'+parts.join(' · ')+'</span>';
     log.appendChild(item);log.scrollTop=log.scrollHeight;
     puCurrent=0;jrCurrent=0;document.getElementById('puVal').textContent='0';document.getElementById('jrVal').textContent='0';
-    showFlash('Set logged');render();}
-  function resetAll(){clearInterval(interval);running=false;elapsed=0;puSession=0;jrSession=0;setsLogged=0;puCurrent=0;jrCurrent=0;logEmpty=true;
+    showFlash('Set logged');render();
+  }
+  function copySummary(){
+    navigator.clipboard.writeText(summaryText).then(()=>{
+      const btn=document.getElementById('copyBtn');
+      btn.textContent='Copied!';btn.classList.add('copied');
+      showFlash('Copied!');
+      setTimeout(()=>{btn.textContent='Copy summary';btn.classList.remove('copied');},2000);
+    }).catch(()=>{
+      // Fallback for older iOS
+      const ta=document.createElement('textarea');ta.value=summaryText;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.focus();ta.select();
+      document.execCommand('copy');document.body.removeChild(ta);
+      const btn=document.getElementById('copyBtn');
+      btn.textContent='Copied!';btn.classList.add('copied');
+      showFlash('Copied!');
+      setTimeout(()=>{btn.textContent='Copy summary';btn.classList.remove('copied');},2000);
+    });
+  }
+  function resetAll(){clearInterval(interval);running=false;elapsed=0;puSession=0;jrSession=0;setsLogged=0;puCurrent=0;jrCurrent=0;logEmpty=true;summaryText='';
     document.getElementById('puVal').textContent='0';document.getElementById('jrVal').textContent='0';
     document.getElementById('startBtn').textContent='Start';document.getElementById('completeBanner').classList.remove('show');
     document.getElementById('logArea').innerHTML='<div class="log-empty">Sets will appear here as you log them</div>';
